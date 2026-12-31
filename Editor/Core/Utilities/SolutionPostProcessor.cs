@@ -124,8 +124,10 @@ public class SolutionPostProcessor : AssetPostprocessor
 
     static bool InitializeSettings()
     {
+        // Solution generation can run before the first import. It must leave an existing settings file intact.
         if (!settings)
-            settings = ThunderKitSetting.GetOrCreateSettings<ThunderKitSettings>();
+            settings = AssetDatabase.LoadAssetAtPath<ThunderKitSettings>(
+                ThunderKit.Common.Constants.ThunderKitSettingsRoot + nameof(ThunderKitSettings) + ".asset");
 
         return settings;
     }
@@ -178,7 +180,7 @@ public class SolutionPostProcessor : AssetPostprocessor
     /// <returns>Modified CSProj file content</returns>
     public static string OnGeneratedCSProject(string path, string content)
     {
-        if (!settings.FixLocalDiskPackages) return content;
+        if (!InitializeSettings() || !settings.FixLocalDiskPackages) return content;
 
         var assemblyName = Path.GetFileNameWithoutExtension(path);
         if (!localPackageSources.ContainsKey(assemblyName))
